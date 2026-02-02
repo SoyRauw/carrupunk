@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Cyberpunk Edgerunners - Limited Scroll</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rajdhani:wght@500;700;900&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --cyber-yellow: #fcee0a;
+            --cyber-blue: #00fff9;
+            --cyber-red: #ff003c;
+            --dark-bg: #050505;
+            --current-bg: url(''); 
+        }
+
+        body {
+            margin: 0;
+            background-color: var(--dark-bg);
+            color: white;
+            font-family: 'Rajdhani', sans-serif;
+            height: 100vh;
+            overflow: hidden; 
+            position: relative;
+            touch-action: none; 
+        }
+
+        /* --- FONDO DINÁMICO --- */
+        body::after {
+            content: ''; position: absolute; top: 0; left: 0; width: 100%; height: 100%; z-index: -1;
+            background-image: linear-gradient(to right, rgba(0,0,0,0.9) 20%, rgba(0,0,0,0.6) 100%), var(--current-bg);
+            background-size: cover; background-position: center;
+            transition: background-image 0.5s ease-in-out; filter: blur(2px);
+        }
+        body::before {
+             content: ''; position: absolute; top:0; left:0; width:100%; height:100%; z-index: -1;
+             background-image: repeating-linear-gradient(0deg, transparent 0px, transparent 1px, rgba(0, 255, 249, 0.02) 2px, rgba(0, 255, 249, 0.02) 4px);
+             pointer-events: none;
+        }
+
+        /* --- DISPLAY DEL PERSONAJE --- */
+        .character-display {
+            position: absolute;
+            right: 10%; top: 50%; transform: translateY(-50%);
+            width: 400px; height: 600px;
+            z-index: 50; pointer-events: none; 
+            transition: all 0.5s ease;
+        }
+        .img-frame {
+            width: 100%; height: 100%;
+            border: 2px solid var(--cyber-blue); padding: 10px;
+            clip-path: polygon(0 0, 100% 0, 100% 85%, 85% 100%, 0 100%); 
+            background: rgba(0, 255, 249, 0.05); position: relative;
+        }
+        #charImage {
+            width: 100%; height: 100%; object-fit: cover;
+            transition: opacity 0.4s ease-in-out;
+            clip-path: polygon(0 0, 100% 0, 100% 85%, 85% 100%, 0 100%);
+        }
+        .img-frame.flash-border {
+            border-color: var(--cyber-yellow);
+            box-shadow: 0 0 20px var(--cyber-yellow);
+        }
+
+        /* --- INFO PANEL --- */
+        .info-panel {
+            position: absolute; left: 475px; top: 30%;
+            max-width: 500px; opacity: 1;
+            transition: opacity 0.3s, transform 0.3s, top 0.5s, left 0.5s;
+        }
+        .info-panel.fade-out { opacity: 0; transform: translateY(20px); }
+        h1 { font-size: 5rem; margin: 0; line-height: 0.9; color: var(--cyber-yellow); text-transform: uppercase; text-shadow: 4px 4px 0px var(--cyber-red); font-weight: 900; letter-spacing: -2px; }
+        h2 { font-size: 1.5rem; color: var(--cyber-blue); background: rgba(0, 255, 249, 0.1); display: inline-block; padding: 5px 15px; margin-top: 10px; letter-spacing: 3px; text-transform: uppercase; clip-path: polygon(0 0, 100% 0, 95% 100%, 0% 100%); }
+        p { font-size: 1.1rem; line-height: 1.6; color: #ddd; margin-top: 20px; border-left: 4px solid var(--cyber-red); padding-left: 20px; background: linear-gradient(90deg, rgba(255,0,60,0.1), transparent); }
+        .stats { margin-top: 30px; display: grid; grid-template-columns: 1fr 1fr; gap: 10px; font-family: monospace; color: var(--cyber-blue); }
+
+        /* --- RUEDA GIRATORIA --- */
+        .big-wheel-container {
+            position: fixed; top: 50%; left: 5%;
+            width: 1200px; height: 1200px;
+            transform: translate(-950px, -50%); 
+            border-radius: 50%;
+            transition: transform 0.3s cubic-bezier(0.1, 0.7, 0.1, 1); 
+            z-index: 100;
+        }
+        .spoke { position: absolute; top: 50%; left: 50%; width: 0; height: 0; display: flex; align-items: center; justify-content: flex-end; }
+        .card {
+            width: 260px; height: 90px; margin-right: -600px;
+            background: rgba(0, 10, 20, 0.9); border: 1px solid #333; border-left: 5px solid var(--cyber-blue);
+            clip-path: polygon(0 0, 100% 0, 100% 70%, 90% 100%, 0 100%);
+            display: flex; justify-content: flex-start; align-items: center;
+            padding-left: 30px; color: #555; font-size: 1.5rem; font-weight: 700; letter-spacing: 2px; transition: all 0.3s;
+        }
+        .card.active {
+            transform: scale(1.3) translateX(30px);
+            background: var(--cyber-yellow); color: black; border: none;
+            box-shadow: 0 0 30px rgba(252, 238, 10, 0.6); clip-path: polygon(0 0, 100% 0, 100% 100%, 10% 100%, 0 80%);
+        }
+
+        @media (max-width: 768px) {
+            body::after { background-image: linear-gradient(to bottom, rgba(0,0,0,0.4) 0%, rgba(0,0,0,0.95) 80%), var(--current-bg); }
+            .big-wheel-container { left: 100%; top: 100%; width: 800px; height: 800px; transform: translate(-50%, -50%) !important; }
+            .card { width: 180px; height: 60px; font-size: 1rem; margin-right: -400px; }
+            .card.active { transform: scale(1.2) translateX(10px); }
+            .character-display { right: 50%; left: auto; top: 5%; transform: translateX(50%); width: 80%; height: 45vh; }
+            .info-panel { left: 5%; top: 52%; width: 90%; max-width: none; }
+            h1 { font-size: 3rem; } h2 { font-size: 1rem; } p { font-size: 0.9rem; margin-top: 10px; max-height: 100px; overflow-y: auto; }
+            .stats { font-size: 0.8rem; margin-top: 15px; }
+        }
+    </style>
+</head>
+<body>
+
+    <div class="big-wheel-container" id="wheelContainer"></div>
+
+    <div class="info-panel" id="infoPanel">
+        <h1 id="charName">LOADING...</h1>
+        <h2 id="charRole">SYSTEM CHECK</h2>
+        <p id="charDesc">Waiting for input...</p>
+        <div class="stats" id="charStats">
+            <div>STR: --</div>
+            <div>INT: --</div>
+            <div>TECH: --</div>
+            <div>COOL: --</div>
+        </div>
+    </div>
+
+    <div class="character-display">
+        <div class="img-frame" id="imgFrame">
+            <img id="charImage" src="" alt="Character">
+        </div>
+    </div>
+
+    <script>
+        // --- 0. CONFIGURACIÓN ---
+        const characterDB = [
+            { 
+                name: "DAVID", 
+                role: "SOLO / EDGERUNNER", 
+                desc: "Un joven de Santo Domingo con un Sandevistan militar implantado. Su velocidad y resistencia al ciber-choque son legendarias.",
+                stats: "STR: 08 | SPD: 10 | TECH: 04",
+                img: "img/david.webp",
+                bgImg: "img/backdavid.webp"
+            },
+            { 
+                name: "LUCY", 
+                role: "NETRUNNER", 
+                desc: "Una netrunner talentosa que sueña con ir a la Luna. Experta en hackeo rápido y combate con monowire.",
+                stats: "STR: 03 | INT: 10 | COOL: 09",
+                img: "img/lucy.webp",
+                bgImg: "img/lucyback.webp" 
+            },
+            { 
+                name: "REBECCA", 
+                role: "SOLO / GUNNER", 
+                desc: "Gatillo fácil y temperamento explosivo. A pesar de su tamaño, maneja armamento pesado con una precisión letal.",
+                stats: "STR: 06 | REF: 09 | CHAOS: 10",
+                img: "img/rebbeca.webp",
+                bgImg: "img/backrebbeca.webp"
+            },
+            { 
+                name: "MAINE", 
+                role: "LEADER / SOLO", 
+                desc: "El veterano líder del equipo. Un gigante cromado obsesionado con mejorar su cuerpo, a costa de su propia cordura.",
+                stats: "STR: 10 | BODY: 10 | EMP: 02",
+                img: "img/maine.webp",
+                bgImg: "img/backmaine.webp"
+            },
+            { 
+                name: "KIWI", 
+                role: "NETRUNNER", 
+                desc: "Enigmática y desconfiada. Su lema es 'nunca confíes en nadie en Night City', una lección que aprendió por las malas.",
+                stats: "INT: 09 | COOL: 08 | TECH: 07",
+                img: "img/kiwi.webp",
+                bgImg: "img/backkiwi.webp"
+            },
+            { 
+                name: "FARADAY", 
+                role: "FIXER", 
+                desc: "Un fixer corporativo con cuatro ojos y ninguna moral. Trabaja para Militech y ve a los edgerunners como herramientas desechables.",
+                stats: "CORPO: 10 | EMP: 00 | $$$: 10",
+                img: "img/faraday.webp",
+                bgImg: "img/backfaraday.webp"
+            }
+        ];
+
+        // Elementos DOM
+        const wheel = document.getElementById('wheelContainer');
+        const infoPanel = document.getElementById('infoPanel');
+        const imgFrame = document.getElementById('imgFrame');
+        const uiName = document.getElementById('charName');
+        const uiRole = document.getElementById('charRole');
+        const uiDesc = document.getElementById('charDesc');
+        const uiStats = document.getElementById('charStats');
+        const uiImage = document.getElementById('charImage');
+
+        let currentRotation = 0;
+        const angleSeparation = 20; 
+        const offsetIndex = 2; // Offset visual para que quede centrado
+        let spokes = [];
+        let lastSelectedIndex = -1;
+        let isMobile = window.innerWidth <= 768;
+
+        // --- CALCULO DE LÍMITES DE ROTACIÓN (PARA QUE SE BLOQUEE) ---
+        // Límite Superior: Cuando estamos en el index 0 (David)
+        const maxRotation = offsetIndex * angleSeparation;
+        // Límite Inferior: Cuando estamos en el último index (Faraday)
+        // La fórmula es negativa porque giramos en sentido contrario
+        const minRotation = -((characterDB.length - 1 - offsetIndex) * angleSeparation);
+
+
+        // --- SISTEMA DE AUDIO ---
+        let audioContext = null;
+        let audioInitialized = false;
+        let lastSoundTime = 0; 
+
+        function initAudio() {
+            if (!audioInitialized) {
+                audioContext = new (window.AudioContext || window.webkitAudioContext)();
+                audioInitialized = true;
+            }
+        }
+
+        function playSound(type) {
+            if (!audioContext) return;
+            const now = Date.now();
+            if (type === 'click' && now - lastSoundTime < 80) return;
+            lastSoundTime = now;
+
+            const osc = audioContext.createOscillator();
+            const gainNode = audioContext.createGain();
+            osc.connect(gainNode);
+            gainNode.connect(audioContext.destination);
+
+            if (type === 'click') {
+                osc.type = 'square';
+                osc.frequency.setValueAtTime(600, audioContext.currentTime);
+                osc.frequency.exponentialRampToValueAtTime(100, audioContext.currentTime + 0.05);
+                gainNode.gain.setValueAtTime(0.02, audioContext.currentTime);
+                gainNode.gain.exponentialRampToValueAtTime(0.001, audioContext.currentTime + 0.05);
+                osc.start();
+                osc.stop(audioContext.currentTime + 0.05);
+            } else if (type === 'select') {
+                osc.type = 'sawtooth';
+                osc.frequency.setValueAtTime(100, audioContext.currentTime);
+                osc.frequency.linearRampToValueAtTime(400, audioContext.currentTime + 0.15);
+                gainNode.gain.setValueAtTime(0.05, audioContext.currentTime);
+                gainNode.gain.linearRampToValueAtTime(0, audioContext.currentTime + 0.3);
+                osc.start();
+                osc.stop(audioContext.currentTime + 0.3);
+            }
+        }
+
+        // --- GENERAR RUEDA ---
+        characterDB.forEach((char, index) => {
+            const angle = (index - offsetIndex) * angleSeparation;
+            const spoke = document.createElement('div');
+            spoke.className = 'spoke';
+            spoke.style.transform = `rotate(${angle}deg)`;
+            spoke.dataset.angle = angle; 
+            spoke.dataset.index = index; 
+            const card = document.createElement('div');
+            card.className = 'card';
+            card.innerText = char.name;
+            spoke.appendChild(card);
+            wheel.appendChild(spoke);
+            spokes.push({ element: spoke, card: card, baseAngle: angle, index: index });
+        });
+
+        // --- LÓGICA DE MOVIMIENTO ---
+        function applyRotation() {
+            isMobile = window.innerWidth <= 768;
+            let transformBase = isMobile 
+                ? 'translate(30%, 30%)' 
+                : 'translate(-950px, -50%)'; 
+
+            wheel.style.transform = `${transformBase} rotate(${currentRotation}deg)`;
+            updateActiveState();
+        }
+
+        function updateActiveState() {
+            let closestItem = null;
+            let minDistance = Infinity;
+
+            // Ahora usamos una lógica lineal simple, ya no circular (modulo)
+            // Porque la rueda tiene topes.
+            spokes.forEach(item => {
+                let realAngle = item.baseAngle + currentRotation;
+                let dist = Math.abs(realAngle); // Distancia al centro (0 grados)
+                
+                item.card.classList.remove('active');
+                if (dist < minDistance) {
+                    minDistance = dist;
+                    closestItem = item;
+                }
+            });
+
+            if (closestItem && minDistance < (angleSeparation / 1.5)) {
+                closestItem.card.classList.add('active');
+                if (closestItem.index !== lastSelectedIndex) {
+                    lastSelectedIndex = closestItem.index;
+                    updateContent(closestItem.index);
+                    playSound('click'); 
+                }
+            }
+        }
+
+        function updateContent(index) {
+            const data = characterDB[index];
+            const newBgUrl = data.bgImg ? `url(${data.bgImg})` : 'none';
+            document.body.style.setProperty('--current-bg', newBgUrl);
+
+            infoPanel.classList.add('fade-out');
+            uiImage.style.opacity = 0; 
+            imgFrame.classList.remove('flash-border');
+
+            setTimeout(() => {
+                uiName.innerText = data.name;
+                uiRole.innerText = data.role;
+                uiDesc.innerText = data.desc;
+                uiStats.innerText = data.stats;
+                uiImage.src = data.img;
+                
+                infoPanel.classList.remove('fade-out');
+                uiImage.style.opacity = 1;
+                
+                imgFrame.classList.add('flash-border');
+                playSound('select'); 
+            }, 300);
+        }
+
+        // --- CONTROLES CON LÍMITES ---
+        
+        // MOUSE
+        window.addEventListener('wheel', (e) => {
+            initAudio(); 
+            const direction = e.deltaY > 0 ? 1 : -1;
+            let nextRotation = currentRotation + (direction * -angleSeparation);
+
+            // BLOQUEO: Si el siguiente movimiento se pasa de los límites, no lo hacemos
+            if (nextRotation <= maxRotation && nextRotation >= minRotation) {
+                currentRotation = nextRotation;
+                applyRotation();
+            } else {
+                // Opcional: Si quieres forzar que se quede exactamente en el borde
+                if (nextRotation > maxRotation) currentRotation = maxRotation;
+                if (nextRotation < minRotation) currentRotation = minRotation;
+                applyRotation();
+            }
+
+        });
+
+        // TOUCH
+        let touchStartY = 0;
+        let lastTouchY = 0;
+
+        window.addEventListener('touchstart', (e) => {
+            initAudio(); 
+            touchStartY = e.touches[0].clientY;
+            lastTouchY = touchStartY;
+        }, {passive: false});
+
+        window.addEventListener('touchmove', (e) => {
+            e.preventDefault(); 
+            const currentTouchY = e.touches[0].clientY;
+            const deltaY = lastTouchY - currentTouchY;
+            
+            // Calculamos movimiento propuesto
+            let proposedRotation = currentRotation - (deltaY / 5);
+
+            // BLOQUEO: Restringimos el valor (Clamp)
+            if (proposedRotation > maxRotation) proposedRotation = maxRotation;
+            if (proposedRotation < minRotation) proposedRotation = minRotation;
+
+            currentRotation = proposedRotation;
+            
+            applyRotation();
+            lastTouchY = currentTouchY;
+        }, {passive: false});
+
+        // Inicialización
+        // Forzamos la posición inicial a David (que es el offset)
+        currentRotation = maxRotation; 
+        applyRotation();
+        
+        window.addEventListener('resize', () => {
+            applyRotation();
+        });
+
+    </script>
+</body>
+</html>
